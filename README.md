@@ -8,7 +8,9 @@ This project provides a complete deployment solution for the Wan 2.2 T2V-A14B mo
 
 - **High-Performance Inference**: Optimized for NVIDIA A100 80GB GPUs
 - **Web Interface**: User-friendly Gradio-based UI for text-to-video generation
+- **Professional Monitoring**: Prometheus + Grafana stack with GPU metrics and alerting
 - **Production Ready**: Containerized deployment with public access via Cloudflare tunnels
+- **Cost Management**: Real-time cost tracking and automated shutdown protection
 - **Scalable Architecture**: Support for multi-GPU inference and advanced optimizations
 
 ## Project Structure
@@ -20,6 +22,7 @@ This project provides a complete deployment solution for the Wan 2.2 T2V-A14B mo
 ├── docker-compose.yml    # Multi-service deployment
 ├── scripts/              # Deployment and utility scripts
 ├── configs/              # Configuration files
+├── monitoring/           # Professional monitoring stack (Prometheus + Grafana)
 └── docs/                 # Documentation and deployment guides
 ```
 

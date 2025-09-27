@@ -321,8 +321,29 @@ with gr.Blocks(theme=gr.themes.Soft(), title="Wan 2.2 A14B - Thunder Compute") a
             system_info = gr.Markdown("Click 'Refresh Status' to view current system information")
             refresh_btn = gr.Button("🔄 Refresh Status")
             
+            gr.Markdown("### 📊 Professional Monitoring Dashboards")
+            gr.Markdown("Access your professional monitoring stack:")
+            
+            with gr.Row():
+                grafana_btn = gr.Button("📊 Open Grafana Dashboard", variant="primary")
+                prometheus_btn = gr.Button("📈 Open Prometheus Metrics", variant="secondary")
+            
+            gr.Markdown("""
+            **Monitoring Stack Access:**
+            - **Grafana**: [http://localhost:3000](http://localhost:3000) (admin/wan22admin)
+            - **Prometheus**: [http://localhost:9090](http://localhost:9090)
+            - **GPU Metrics**: [http://localhost:9400/metrics](http://localhost:9400/metrics)
+            - **Custom Metrics**: [http://localhost:9200/metrics](http://localhost:9200/metrics)
+            
+            **Features:**
+            - Real-time GPU temperature, memory, and utilization monitoring
+            - System performance tracking with historical data
+            - Automated alerting for critical issues (temperature, memory, costs)
+            - Cost tracking and session duration monitoring
+            """)
+            
             gr.Markdown("### 📊 Performance Monitoring")
-            gr.Markdown("Monitor your instance performance and costs:")
+            gr.Markdown("Command-line monitoring tools:")
             gr.Markdown("""
             ```bash
             # GPU monitoring
@@ -333,6 +354,9 @@ with gr.Blocks(theme=gr.themes.Soft(), title="Wan 2.2 A14B - Thunder Compute") a
             
             # Disk usage
             df -h
+            
+            # Monitoring stack logs
+            cd monitoring && docker compose -f docker-compose-monitoring.yml logs -f
             ```
             """)
 
@@ -357,8 +381,44 @@ else
     print_warning "app.py not found in repository"
 fi
 
-# Step 8: Final setup and testing
-print_step "8/8 Final Setup and Validation"
+# Step 8: Deploy monitoring stack
+print_step "8/9 Professional Monitoring Stack Setup"
+
+# Check if Docker is available for monitoring
+if command -v docker &> /dev/null && docker info &> /dev/null 2>&1; then
+    print_status "Docker detected - deploying professional monitoring stack..."
+    
+    # Navigate to monitoring directory
+    if [ -d "$WORK_DIR/wan22-deployment/monitoring" ]; then
+        cd "$WORK_DIR/wan22-deployment/monitoring"
+        
+        print_status "Setting up Prometheus + Grafana monitoring..."
+        
+        # Set environment variables for monitoring
+        export GRAFANA_PASSWORD="wan22admin"
+        export PROMETHEUS_RETENTION="15d"
+        export THUNDER_COMPUTE_HOURLY_RATE="4.50"
+        
+        # Deploy monitoring stack
+        if ./deploy-monitoring.sh; then
+            print_status "✅ Professional monitoring stack deployed successfully!"
+            print_status "📊 Grafana: http://<your-instance-ip>:3000 (admin/wan22admin)"
+            print_status "📈 Prometheus: http://<your-instance-ip>:9090"
+        else
+            print_warning "⚠️  Monitoring stack deployment failed - continuing without monitoring"
+        fi
+        
+        cd "$WORK_DIR"
+    else
+        print_warning "⚠️  Monitoring directory not found - skipping monitoring setup"
+    fi
+else
+    print_warning "⚠️  Docker not available - skipping monitoring stack deployment"
+    print_warning "💡 Install Docker to enable professional GPU and system monitoring"
+fi
+
+# Step 9: Final setup and testing
+print_step "9/9 Final Setup and Validation"
 
 # Create startup script
 cat > start_wan22.sh << 'EOF'
@@ -413,19 +473,35 @@ else
 fi
 print_status "✅ Web interface configured for production"
 print_status "✅ Monitoring and startup scripts created"
+if command -v docker &> /dev/null && docker info &> /dev/null 2>&1; then
+    print_status "✅ Professional monitoring stack with Prometheus + Grafana deployed"
+else
+    print_warning "⚠️  Monitoring stack skipped (Docker not available)"
+fi
 
 echo ""
 echo "📋 Next Steps:"
 echo "1. Wait for model download to complete (if started)"
 echo "2. Test the model: cd ~/wan22-deployment/Wan2.2 && source venv/bin/activate && python generate.py --task t2v-a14B --size 1280*720 --ckpt_dir ./Wan2.2-T2V-A14B --prompt 'test video'"
 echo "3. Start web interface: ./start_wan22.sh"
-echo "4. Access at: http://<your-instance-ip>:7860"
+echo "4. Access Wan 2.2 interface: http://<your-instance-ip>:7860"
+if command -v docker &> /dev/null && docker info &> /dev/null 2>&1; then
+    echo "5. Access monitoring dashboards:"
+    echo "   - Grafana: http://<your-instance-ip>:3000 (admin/wan22admin)"
+    echo "   - Prometheus: http://<your-instance-ip>:9090"
+    echo "   - GPU Metrics: http://<your-instance-ip>:9400/metrics"
+fi
 
 echo ""
 echo "🛠️  Useful Commands:"
 echo "- Monitor GPU: ./monitor_gpu.sh"
 echo "- Check download: screen -r wan22-download"
 echo "- Start interface: ./start_wan22.sh"
+if command -v docker &> /dev/null && docker info &> /dev/null 2>&1; then
+    echo "- Monitoring stack: cd monitoring && docker compose -f docker-compose-monitoring.yml logs -f"
+    echo "- Stop monitoring: cd monitoring && docker compose -f docker-compose-monitoring.yml down"
+    echo "- Restart monitoring: cd monitoring && docker compose -f docker-compose-monitoring.yml restart"
+fi
 
 echo ""
 print_status "🚀 Ready for Phase 3: Production optimization and public deployment!"

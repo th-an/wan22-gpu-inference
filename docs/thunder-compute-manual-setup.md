@@ -437,7 +437,42 @@ sudo ufw allow 7860
 sudo ufw --force enable
 ```
 
-### Step 14: Launch Production Interface
+### Step 14: Deploy Professional Monitoring Stack (Optional but Recommended)
+
+**Install Docker (if not already installed):**
+```bash
+# Install Docker
+curl -fsSL https://get.docker.com -o get-docker.sh
+sudo sh get-docker.sh
+
+# Add user to docker group
+sudo usermod -aG docker $USER
+
+# Install Docker Compose
+sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+sudo chmod +x /usr/local/bin/docker-compose
+
+# Logout and login to apply group changes, or use:
+newgrp docker
+```
+
+**Deploy Monitoring Stack:**
+```bash
+# Navigate to monitoring directory
+cd ~/wan22-deployment/wan22-deployment/monitoring
+
+# Deploy the complete monitoring stack
+./deploy-monitoring.sh
+
+# Wait for services to start (about 30 seconds)
+```
+
+**Access Monitoring Dashboards:**
+- **Grafana Dashboard**: http://<your-instance-ip>:3000 (admin/wan22admin)
+- **Prometheus Metrics**: http://<your-instance-ip>:9090
+- **GPU Metrics**: http://<your-instance-ip>:9400/metrics
+
+### Step 15: Launch Production Interface
 
 ```bash
 # Start the web interface
@@ -457,6 +492,9 @@ Before proceeding to Phase 3, verify:
 - ✅ **Model Test**: Command-line generation works
 - ✅ **Web Interface**: Gradio interface loads and responds
 - ✅ **End-to-End Test**: Generate video through web interface
+- ✅ **Monitoring Stack** (if installed): Grafana accessible at port 3000
+- ✅ **GPU Monitoring**: Real-time GPU metrics visible in dashboards
+- ✅ **Cost Tracking**: Session duration and costs being tracked
 
 ## Troubleshooting
 
