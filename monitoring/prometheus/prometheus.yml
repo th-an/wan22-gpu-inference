@@ -1,0 +1,72 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'wan22-thunder-compute'
+    replica: 'primary'
+
+rule_files:
+  - "alert_rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    scrape_interval: 30s
+
+  # Node Exporter - System metrics
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+  # NVIDIA DCGM Exporter - GPU metrics
+  - job_name: 'nvidia-dcgm'
+    static_configs:
+      - targets: ['nvidia-dcgm-exporter:9400']
+    scrape_interval: 10s
+    metrics_path: /metrics
+
+  # cAdvisor - Container metrics
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+    scrape_interval: 30s
+    metrics_path: /metrics
+
+  # Custom Wan 2.2 metrics
+  - job_name: 'wan22-custom'
+    static_configs:
+      - targets: ['wan22-exporter:9200']
+    scrape_interval: 30s
+    metrics_path: /metrics
+
+  # Gradio web application metrics (if available)
+  - job_name: 'wan22-gradio'
+    static_configs:
+      - targets: ['host.docker.internal:7860']
+    scrape_interval: 60s
+    metrics_path: /metrics
+    scrape_timeout: 10s
+
+  # Thunder Compute instance metrics via host network
+  - job_name: 'thunder-compute-host'
+    static_configs:
+      - targets: ['host.docker.internal:9100']
+    scrape_interval: 15s
+    metrics_path: /metrics
+
+# Remote write configuration (optional - for external storage)
+# remote_write:
+#   - url: "https://your-remote-prometheus-endpoint/api/v1/write"
+#     basic_auth:
+#       username: "your-username"
+#       password: "your-password"

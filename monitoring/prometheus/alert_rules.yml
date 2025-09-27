@@ -1,0 +1,134 @@
+groups:
+  - name: wan22_gpu_alerts
+    rules:
+      - alert: GPUHighTemperature
+        expr: DCGM_FI_DEV_GPU_TEMP > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU temperature is high"
+          description: "GPU {{ $labels.gpu }} temperature is {{ $value }}°C, above 85°C threshold"
+
+      - alert: GPUCriticalTemperature
+        expr: DCGM_FI_DEV_GPU_TEMP > 90
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU temperature is critical"
+          description: "GPU {{ $labels.gpu }} temperature is {{ $value }}°C, above 90°C critical threshold"
+
+      - alert: GPUHighMemoryUsage
+        expr: (DCGM_FI_DEV_FB_USED / DCGM_FI_DEV_FB_TOTAL) * 100 > 95
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU memory usage is very high"
+          description: "GPU {{ $labels.gpu }} memory usage is {{ $value }}%, above 95% threshold"
+
+      - alert: GPULowUtilization
+        expr: DCGM_FI_DEV_GPU_UTIL < 10
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "GPU utilization is low"
+          description: "GPU {{ $labels.gpu }} utilization is {{ $value }}%, below 10% for 10 minutes"
+
+      - alert: GPUHighPowerUsage
+        expr: DCGM_FI_DEV_POWER_USAGE > 350
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU power usage is high"
+          description: "GPU {{ $labels.gpu }} power usage is {{ $value }}W, above 350W threshold"
+
+  - name: wan22_system_alerts
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}"
+
+      - alert: HighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value }}% on {{ $labels.instance }}"
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"}) * 100 < 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk space is low"
+          description: "Disk space is {{ $value }}% on {{ $labels.instance }} {{ $labels.mountpoint }}"
+
+      - alert: InstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance is down"
+          description: "{{ $labels.instance }} has been down for more than 1 minute"
+
+  - name: wan22_application_alerts
+    rules:
+      - alert: Wan22ServiceDown
+        expr: up{job="wan22-gradio"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Wan 2.2 web service is down"
+          description: "Wan 2.2 Gradio web interface is not responding"
+
+      - alert: HighVideoGenerationTime
+        expr: wan22_video_generation_duration_seconds > 300
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Video generation taking too long"
+          description: "Video generation took {{ $value }} seconds, above 5 minute threshold"
+
+      - alert: VideoGenerationErrors
+        expr: increase(wan22_video_generation_errors_total[5m]) > 3
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Multiple video generation errors"
+          description: "{{ $value }} video generation errors in the last 5 minutes"
+
+  - name: wan22_cost_alerts
+    rules:
+      - alert: HighHourlyCost
+        expr: wan22_estimated_hourly_cost_usd > 5.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hourly costs are high"
+          description: "Estimated hourly cost is ${{ $value }}, above $5.00 threshold"
+
+      - alert: LongRunningSession
+        expr: wan22_session_duration_hours > 8
+        for: 0m
+        labels:
+          severity: info
+        annotations:
+          summary: "Long running session detected"
+          description: "Session has been running for {{ $value }} hours"
