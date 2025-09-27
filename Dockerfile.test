@@ -1,0 +1,35 @@
+# Dockerfile.test - Lightweight version for local testing
+FROM python:3.11-slim
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+
+# Install basic system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create working directory
+WORKDIR /app
+
+# Copy requirements and install minimal dependencies for testing
+COPY requirements.txt .
+RUN pip install gradio psutil requests
+
+# Copy application code
+COPY app_local_test.py .
+COPY app.py .
+
+# Create placeholder directories
+RUN mkdir -p /app/Wan2.2 /app/models /app/outputs
+
+# Expose port for Gradio
+EXPOSE 7860
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:7860 || exit 1
+
+# Run the test application by default
+CMD ["python", "app_local_test.py"]
